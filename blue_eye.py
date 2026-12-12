@@ -37,4 +37,30 @@ def frame_waiter():
         yield time.sleep
         return
     timer = ct.c_void_p(handle)
+
+
+    def wait(seconds):
+        # Relative deadlines are negative and expressed in 100-nanosecond units.
+        due = ct.c_int64(-max(1, round(seconds * 10_000_000)))
+        if kernel.SetWaitableTimer(timer, ct.byref(due), 0, None, None, False):
+            kernel.WaitForSingleObject(timer, 0xFFFFFFFF)
+        else:
+            time.sleep(seconds)
     
+    try:
+        yield wait
+    finally:
+        kernel.CloseHandle(timer)
+
+
+class ReferenceTrack:
+    def __init__(self):
+        Path = Path(__file__).resolve().parent / "assets" / "reference-motion.json"
+        data = json.loads(Path.read_text(encoding="utf-8"))
+        sample = np.asarray(data)
+        self.times = sample[:, 0]
+        self.poses = sample[ :, 1:]
+        rates = np.diff(self.poses, axis=0) / np.diff(self.times)[:, None]
+        # The final pose repeats the first. Shared endpoint speeds keep the loop
+        # continuous, and zero tangents at reversals preserve each blink peak.
+        
