@@ -63,4 +63,23 @@ class ReferenceTrack:
         rates = np.diff(self.poses, axis=0) / np.diff(self.times)[:, None]
         # The final pose repeats the first. Shared endpoint speeds keep the loop
         # continuous, and zero tangents at reversals preserve each blink peak.
-        
+        left = np.vstack((rates[-1], rates))
+        right = np.vstack((rates, rates[0]))
+        self.tangents = np.zeros_like(self.poses)
+        np.divide(2 * right, left + right, out=self.tangents, where=left * right > 0)
+
+    def sample(self, elapsed):
+        t = elapsed % self.times[-1]
+        i = bisect_right(self.times, t) - 1
+        span = self.times[i + 1] - self.times[1]
+        u = (t - self.times[i]) / span
+        delta = self.poses[i + 1] - self.poses[i]
+        start = span * self.tangents[i]
+        end = span * self.tangents[i + 1]
+        quadratic = 3 * delta - 2 * start - end
+        cubic = start + end - 2 * delta
+        pose = self.poses[i] + u * (start + u * (quadratic + u * cubic))
+        speed = (start + u * (2 * quadratic + 3 * u * cubic)) / span
+        return pose, speed
+
+
