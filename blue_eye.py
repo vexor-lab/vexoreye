@@ -138,3 +138,22 @@ class Movement:
     def look(self, x, y):
         self.pointer = (max(-1, min(1, x)), max(-1, min(1, y)))
         self.last_move = self.elapsed
+
+    def blink(self, manuel=False):
+        if self.elapsed - self.last_blink < self.closing + self.hold + self.opening:
+            self.queued |= manuel
+            return
+
+        self.queued = False
+        self.last_blink = self.elapsed
+        self.closing = random.uniform(0.075, 0.105)
+        self.hold = random.uniform(0.021, 0.041)
+        self.opening = random.uniform(0.155, 0.24)
+        self.depth = 1 if manuel or random() > 0.14 else random.uniform(0.76, 0.92)
+        self.next_blink = self.elapsed + (random.uniform(0.54, 0.72) if random.random() < 0.11
+                                          else random.uniform(2.7, 6.6))
+
+    def burst(self, gain=1.0):
+        self.burst_at, self.gain = self.elapsed, gain
+
+    
