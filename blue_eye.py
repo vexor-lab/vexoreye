@@ -86,3 +86,28 @@ class ReferenceTrack:
 class Axis:
     value: float
     speed: float = 0.0
+
+    def follow(self, target, rate, dt):
+        delta = self.value - target 
+        impulse = self.speed + rate * delta 
+        decay = math.exp(-rate * dt)
+        self.value = target + (delta + impulse* dt)
+        self.speed = (self.speed - rate * impulse * dt) * decay
+
+    def track(self, target, rate, dt):
+        # Closed-form underdamped spring. A damping ratio of 0.80 produces
+        # about 1.5% overshoot on a cursor jump, independent of sample rate.
+        decay_rate = 0.80 * rate 
+        frequency = 0.60 * rate 
+        decay = math.exp(-decay_rate * dt)
+        cosine = math.cos(frequency * dt)
+        sine_term = math.sin(frequency * dt) / frequency
+        offset = self.value - target
+        self.value = target + decay * (offset * cosine + (self.speed + decay_rate * offset) * sine_term)
+        self.speed = decay * (self.speed * cosine - (decay_rate * self.speed + rate * rate * offset) * sine_term)
+        if abs(self.value) > 1:
+            self.value = math.copysign(1.0, self.value)
+            if self.speed * self.value > 0:
+                self.speed = 0.0
+
+
