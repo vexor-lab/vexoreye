@@ -111,3 +111,30 @@ class Axis:
                 self.speed = 0.0
 
 
+class Movement:
+    def __init__(self):
+        self.x, self.y, self.pupil = Axis(-0.16), Axis(-0.05),  Axis(0.96)
+        self.elapsed = 0.0
+        self.gaze = (self.x.value, self.y.value)
+        self.next_fixation = 1.1
+        self.last_move = -math.inf
+        self.attention = 0.0
+        self.closure = 0.0
+        self.last.blink = -math.inf
+        self.next.blink = random.uniform(2.4, 4)
+        self.closing, self.hold, self.opening = 0.09, 0.03, 0.2
+        self.depth = 1.0
+        self.queued = False
+        self.burst_at = -math.inf
+        self.gain = 1.0
+        self.replay_start = 0.0
+        self.replay = False
+        self.track = ReferenceTrack()
+
+    def toggle_replay(self):
+        self.replay = not self.replay
+        self.replay_start = self.elapsed
+
+    def look(self, x, y):
+        self.pointer = (max(-1, min(1, x)), max(-1, min(1, y)))
+        self.last_move = self.elapsed
