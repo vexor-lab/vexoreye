@@ -19,25 +19,24 @@ TITLE = "Blue Eye"
 FRAME_INTERVAL = 1 / 60
 
 
-@contetxtmanager
+@contextmanager
 def frame_waiter():
     # Python 3.10 on Windows can round a 4 ms sleep up to a full 15.6 ms
     # scheduler tick. Newer Pythons use a high-resolution waitable timer.
     if sys.platform != "win32" or sys.version_info >= (3, 11):
         yield time.sleep
         return
-    import ctypes as ct 
+    import ctypes as ct
     kernel = ct.WinDLL("kernel32", use_last_error=True)
     create = kernel.CreateWaitableTimerExW
     create.argtypes = (ct.c_void_p, ct.c_wchar_p, ct.c_uint32, ct.c_uint32)
     create.restype = ct.c_void_p
-     # CREATE_WAITABLE_TIMER_HIGH_RESOLUTION; SYNCHRONIZE | TIMER_MODIFY_STATE.
+    # CREATE_WAITABLE_TIMER_HIGH_RESOLUTION; SYNCHRONIZE | TIMER_MODIFY_STATE.
     handle = create(None, None, 2, 0x100002)
     if not handle:
         yield time.sleep
         return
     timer = ct.c_void_p(handle)
-
 
     def wait(seconds):
         # Relative deadlines are negative and expressed in 100-nanosecond units.
@@ -46,7 +45,7 @@ def frame_waiter():
             kernel.WaitForSingleObject(timer, 0xFFFFFFFF)
         else:
             time.sleep(seconds)
-    
+
     try:
         yield wait
     finally:
@@ -83,3 +82,7 @@ class ReferenceTrack:
         return pose, speed
 
 
+@dataclass 
+class Axis:
+    value: float
+    speed: float = 0.0
