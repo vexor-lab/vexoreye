@@ -221,7 +221,68 @@ class Movement:
             self._interactive(dt)
         if math.hypot(self.x.speed, self.y.speed) > 2.8 and self.elapsed - self.burst_at > 1.9:
             self.burst(0.95)
-            
+
+def play(wait):
+    motion = Movement()
+    globe, scene = Globe(), Scene()
+    paused = False
+
+    def on_mouse(event, x, y, flage, userdate):
+        if paused or motion.replay:
+            return
+        if event in (cv2.EVENT_MOUSEMOVE, cv2.EVENT_LBUTTONDOWN):
+            motion.look(2 * x /WIDTH - 1, 2 * y / HEIGHT -1)
+        if event == cv2.EVENT_LBUTTONDOWN:
+            motion.blink(manuel=True)
+
+
+    def draw():
+        ball = globe.render(motion.x.value, motion.y.value, motion.pupil.value, motion.elapsed)
+        frame = scene.compose(ball, motion.closure, motion.y.value, motion.elapsed, motion.interference)
+        cv2.imshow(TITLE, frame)
+
+    cv2.namedWindow(TITLE, cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO)
+    try:
+        cv2.resizeWindow(TITLE, WIDTH, HEIGHT)
+        motion.update(0)
+        draw()
+        cv2.setMouseCallback(TITLE, on_mouse)
+        print("Blue Eye   R: reference/live   G: glitch   Space: pause   Esc: close", flush=True)
+        previous = time.perf_counter()
+        deadline = previous
+        while True:
+            key = cv2.pollKey() & 0xff
+            if key in (27, ord("q"), ord("Q")) or cv2.getWindowProperty(TITLE, cv2.WIND_PROP_VISIBLE) < 1:
+                break
+            if key == 32:
+                paused = not paused
+            elif not paused and key in (ord("r"), ord("R")):
+                motion.toggle_replay()
+            elif not paused and key in (ord("g"), ord("G")):
+                motion.burst()
+            now = time.perf_counter()
+            if not paused:
+                motion.update(min(now - previous, 0.075))
+                draw()
+            previous = now
+            # Pace presentation against one monotonic clock. Variations in rendering
+            # time do not accumulate as drift over the course of a motion sequence.
+            deadline = max(deadline + FRAME_INTERVAL, time.perf_counter())
+            remaining = deadline - time.perf_counter()
+            if remaining > 0:
+                wait(remaining)
+    finally:
+        cv2.destroyAllWindows()
+
+
+def run():
+    with frame_waiter() as wait:
+        play(wait)
+
+
+if __name__ == "__main__":
+    run()
+
 
 
 
