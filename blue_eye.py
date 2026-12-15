@@ -197,5 +197,31 @@ class Movement:
             py += dy * rest * (1 - abs(py))
             self.x.track(idle_x * (1- a) + px * a, 24 + 6 * a, dt)
             self.y.track(idle_y * (1 -a) + py * a, 23 + 7 * a ,dt)
+
+        else:
+            self.x.follow(idle_x * (1 - a) + px * a, 24 + 6 * a, dt)
+            self.y.follow(idle_y * (1 - a) + py * a, 23 + 7 * a, dt)
+
+        age = t - self.last_blink
+        if age < self.closing:
+            lid = age / self.closing
+        else:
+            lid = max (0, min(1, 1 - (age - self.closing - self.hold) / self.opening))
+        rest = 0.014 + 0.065 * max(0, self.y.value) + 0.009 * math.sin(t * 1.05)
+        self.closing = rest + (1 - rest) * self.depth * lid *  lid * (3 - 2 * lid)
+        pulse = 0.045 * math.sin (1.22 * t) + 0.021 * math.sin(2.06 * t +1.4)
+        reflex = 0.09 * math.sin(math.pi * age / 1.1) if age < 1.1 else 0 
+        self.pupil.follow(0.96 - 0.10 * a + pulse - reflex, 5.4, dt)
+
+    def update(self, dt):
+        self.elapsed += dt
+        if self.replay:
+            self._reference()
+        else:
+            self._interactive(dt)
+        if math.hypot(self.x.speed, self.y.speed) > 2.8 and self.elapsed - self.burst_at > 1.9:
+            self.burst(0.95)
             
+
+
 
