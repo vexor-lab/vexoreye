@@ -166,7 +166,9 @@ class Movement:
 
     def _reference(self):
         pose, speed = self.track.sample(self.elapsed - self.replay_start)
+        self.x.value, self.y.value, self.pupil.value, self.closure = pose
         self.x.speed, self.y.speed = speed[:2]
 
 
-    
+    def _(self):
+
