@@ -156,4 +156,17 @@ class Movement:
     def burst(self, gain=1.0):
         self.burst_at, self.gain = self.elapsed, gain
 
+    @property
+    def interference(self):
+        age = self.elapsed - self.burst_at
+        if age >= 0.85:
+            return 0.0
+        envelope = min(1, 0.72 + age * 6) * min(1, (0.85 - age) / 0.38)
+        return self.gain * envelope * (0.86 + 0.14 * math.cos(age * 19))
+
+    def _reference(self):
+        pose, speed = self.track.sample(self.elapsed - self.replay_start)
+        self.x.speed, self.y.speed = speed[:2]
+
+
     
