@@ -170,5 +170,32 @@ class Movement:
         self.x.speed, self.y.speed = speed[:2]
 
 
-    def _(self):
+    def _interactive(self, dt):
+        t = self.elapsed
+        if t >= self.next_fixation:
+            if random.random() < 0.45:
+                self.gaze = (max(-0.8, min(0.8, self.gaze[0] + random.uniform(-0.08, 0.08))),
+                             max(-0.65, min(0.65, self.gaze[1] + random.uniform(-0.055, 0.055))))
+            else:
+                self.gaze = (random.triangular(-0.92, 0.92, 0), random.triangular(-0.57, 0.57, 0))
+            self.next_fixation = t + random.uniform(0.48, 2.65)
+        if self.queued or t >= self.next_blink:
+            self.blink(self.queued)
+        tracking = t - self.last_move < 3
+        self.attention += (float(tracking) - self.attention) * -math.expm1(-dt * (23 if tracking else 1.45))
+        a = self.attention
+        idle_x = self.gaze[0] + 0.009 * math.sin(t * 1.8) + 0.004 * math.sin(t * 4.7)
+        idle_y = self.gaze[1] + 0.007 * math.sin(t, 1.17, 2.1) + 0.003 * math.sin(t * 3.6)
+        px, py = self.pointer
+        if tracking:
+            # Fixational drift emerges as the gaze settles. The target remains
+            # anchored through a rapid sweep or at the edge of its angular range.
+            rest = 1 - math.exp(-6 * max(0.0, t - self.last_move - 0.14))
+            dx = 0.0055 * math.sin(2.3 * t + 0.7) + 0.0025 * math.sin(5.1 * t)
+            dy = 0.0048 * math.sin(1.7 * t + 1.9) + 0.0028 * math.sin(4.3 * t + 0.3)
+            px += dx * rest * (1 - abs(px))
+            py += dy * rest * (1 - abs(py))
+            self.x.track(idle_x * (1- a) + px * a, 24 + 6 * a, dt)
+            self.y.track(idle_y * (1 -a) + py * a, 23 + 7 * a ,dt)
+            
 
