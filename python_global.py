@@ -44,4 +44,25 @@ def make_iris(rng):
             strand = np.exp(-0.5 * ((d - path) / taper)**2) * (1 - smoothstep(tip * 65, tip, u))
             pigment += strand * rng.uniform(.28, .77)
             grooves += strand * rng.uniform(.12, .44)
-            
+
+    grain = np.sin(theta * 119 + 2.7 * np.sin(theta * 19 + u * 6) + u * 5)
+    collor = .35 + .053 * np.sin(7 * theta) + .026 * np.sin(21 * theta + 1.1)
+    pits = np.exp(-((u - collor) / .048)**2) * np.maximum(0, np.sin(31 * theta + 2 * np.sin(9 * theta)))**2
+    pigment = 1 - np.exp(-1.5 * pigment - .12 * (1 + grain) * (1 - u))
+    relief = 1.07 - .48 * np.tanh(grooves) - .32 * pits + .065  * grain
+    # Small pigment flecks and broken crypts sit between the fibers.
+    for _ in range(17):
+        center, radius = rng.uniform(0, math.tau), rng.uniform(.18, .92)
+        offset = (theta - center + math.pi) % math.tau - math.pi
+        fleck = np.exp(-((offset / rng.uniform(.011, .036))**2
+                         + ((u - radius) / rng.uniform(.015, .041))**2))
+        relief *= 1 - .48 * fleck
+        pigment += .23 * fleck
+    return np.stack((np.clip(pigment, 0, 1), relief), axis=-1).astype(np.float32)
+
+def make_vessels(rng):
+    """Grow tapering, curved vascular trees in the rotated globe's surface coordinates."""
+    height , width = 768, 1536
+    core = np.zeros((height, width), np.uint8)
+
+    
