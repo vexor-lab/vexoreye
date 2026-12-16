@@ -65,4 +65,24 @@ def make_vessels(rng):
     height , width = 768, 1536
     core = np.zeros((height, width), np.uint8)
 
-    
+
+    def grow(origin, heading, length, daimeter, strength, depth):
+        count = max(9, round(length / 3))
+        t = np.linspace(0, 1, count)
+        # Smoothly varying curvature keeps the tangent continuous both along a
+        # trunk and at a fork. Each branch has its own wavelengths and bend.
+        p, q = rng.uniform(0, math.tau, 2)
+        slow = np.sin(p + t * rng.uniform(4.5, 12)) - math.sin(p)
+        fast = np.sin(q + t * rng.uniform(15, 28)) - math.sin(q)
+        angles = heading + rng.uniform(-0.65, 0.65) * t + 0.30 * slow + 0.095 * fast
+        tangents = np.column_stack((np.sin(angles), -np.cos(angles)))
+        path = np.empty_like(tangents)
+        path[0] = origin
+        path[1] = origin + np.cumsum((tangents[:-1] + tangents[1:]) * (length / (2 * (count -1))), axis=0)
+        normal = np.column_stack((-tangents[:, 1], tangents[:, 0]))
+        radius = diameter * 0.5 * (1- t)**0.67 * (1 + 0.07 * np.sin(p + 13 * t))
+        side = normal * radius[:, None]
+        polygon = np.vstack((path + side, (path - side)[::-1]))
+        
+
+
