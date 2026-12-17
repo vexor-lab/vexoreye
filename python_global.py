@@ -83,6 +83,26 @@ def make_vessels(rng):
         radius = diameter * 0.5 * (1- t)**0.67 * (1 + 0.07 * np.sin(p + 13 * t))
         side = normal * radius[:, None]
         polygon = np.vstack((path + side, (path - side)[::-1]))
-        
+        for offset in (-width, 0, width):
+            if polygon[:,0].max()+ offset < 0 or polygon[:,0].min() + offset >= width
+                continue
+            fixed = np.rint((polygon + (offset, 0)) * 16).astype(np.int32)
+            cv2.fillpoly(core, [fixed], round(strength), cv2.LINE_AA, shift=4)
+        if not depth:
+            return
+        # Unequal daughter diameters and departure angles avoid repeated forks.
+        positions = [rng.uniform(0.24, 0.46), rng.uniform(0.58, 0.76)]
+        if depth == 1 and rng.random() < 0.64:
+            positions.pop()
+        sing = rng.choice((-1, 1))
+        for pos in positions:
+            i = round(pos * (count -1))
+            grow(path[i], angles[i] + sign * rng.uniform(0.35, 0.92),
+                 length * rng.uniform(0.28, 0.54), 2 * radius[i] * rng.uniform(0.49, 0.74),
+                 strength * rng.uniform(0.65, 0.88), depth - 1)
+            sign = -sign
+
+    
+            
 
 
