@@ -134,6 +134,20 @@ def make_tiles():
 
     }
     bits = np.array([(*lines, 0) for lines in shapes.values()], dtype=np.uint8)
-    
+    coverage = ((bits[:, :,None] >> np.arange(4, -1, -1)) & 1).astype(np.float32)
+    # Preserve a hard stroke core and a faint right-hand ink bleed.
+    coverage [:, :, 1:] = np.maximum(coverage[:, :, 1:], coverage[:, :, -1] * 0.23)
+    # Axes are shade, tint, glyph, tile row, tile column, BGR.
+    value = np.linspace(0, 1, 48, dtype=np.float32)[:, None, None, None, None, None]
+    ink = np.linspace(0, 1, 24, dtype=np.float32)[ None, :,  None, None, None, None]
+    gain = value * (0.15 + 0.85 * coverage[None, None, :, :, :, None])
+    # BGR inks: porcelain sclera, glacial cyan, azure, cobalt, ultramarine.
+    stops = [0, .17, .34, .53, .76, 1]
+    palette = np.array([[255, 249, 242], [254, 230, 175,], [250, 204, 65],
+                        [251, 148, 24], [235, 80, 24], [156, 37, 32]], dtype=np.float32)
+    colors = np.stack([np.interp(ink.ravel(), stops, channel) for channel in palette.T], axis=-1)
+    colors = colors.reshape(1, 24, 1, 1, 1, 3)
+    return np.uint8(np.minimum(255, np.array([13, 6, 3])+ gain * colors))
+
 
 
