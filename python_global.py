@@ -118,5 +118,22 @@ def make_vessels(rng):
     blush = cv2.GaussianBlur(wrapped, (23, 23), 3.5)
     return cv2.addWeighted(surface, 0.80, blush, 0.39, 0)[:, 12:-12].copy()
 
+def make_tiles():
+    """Cache pixel-aligned 5 × 7 type with one extra scanline of leading."""
+    # Five bits per scanline, most significant bit at the left.
+    shapes = {
+
+        "@": (14, 17, 23, 21, 23, 16, 15),
+        "8": (14, 17, 17, 14, 17, 17, 14),
+        "&": (12, 18, 20, 8, 21, 18, 13),
+        "A": (4, 10, 17, 31, 17, 17, 17),
+        "W": (17, 17, 17, 21, 21, 21, 10),
+        "#": (10, 10, 31, 10, 31, 10, 10),
+        "%": (25, 26, 2, 4, 8, 11, 19),
+        "M": (17, 27, 21, 21, 17, 17, 17),
+
+    }
+    bits = np.array([(*lines, 0) for lines in shapes.values()], dtype=np.uint8)
+    
 
 
