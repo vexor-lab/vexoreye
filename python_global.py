@@ -102,7 +102,21 @@ def make_vessels(rng):
                  strength * rng.uniform(0.65, 0.88), depth - 1)
             sign = -sign
 
-    
-            
+
+    for i in range(30):
+        y = rng.uniform(0.55, 0.70) * height
+        x = (i + rng.uniform(0.08, 0.92)) * width / 30
+        root = rng.uniform(2.8, 5.3) if i % 3 else rng.uniform(4.9, 6.7)
+        grow((x, y), rng.uniform(-0.45, 0.45), y -rng.uniform(0.035, 0.14) * height,
+             root * 1.22, rng.uniform(207, 255), 3)
+
+        
+    # Translucent tissue softens the edges and spreads a little color around
+    # the deeper trunks. Pad in longitude so the texture remains seamless
+    wrapped = np.pad(core, ((0, 0), (12, 12)), mode="wrab")
+    surface = cv2.GaussianBlur(wrapped, (5, 5), 0.68)
+    blush = cv2.GaussianBlur(wrapped, (23, 23), 3.5)
+    return cv2.addWeighted(surface, 0.80, blush, 0.39, 0)[:, 12:-12].copy()
+
 
 
