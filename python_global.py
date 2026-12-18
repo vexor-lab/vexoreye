@@ -177,5 +177,9 @@ class Globe:
         # iris turns away. Leave the center illuminated as the eye moves.
         corner_shadow = smoothstep(0.55, 0.93, np.abs(self.x))
         self.light *= 1 - 0.90 * corner_shadow
-        
 
+    def render(self, gaze_x, gaze_y, pupil, time_seconds):
+        """Project the rotating globe and its raised, glossy cornea into a new BGR image."""
+        fx = float(np.clip(gaze_x, -1, 1)) * 0.285 / GLOBE_RADIUS
+        fy = float(np.clip(gaze_y, -1, 1)) * 0.32 * (HEIGHT / WIDTH) / GLOBE_RADIUS
+        fz 
