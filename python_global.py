@@ -149,5 +149,33 @@ def make_tiles():
     colors = colors.reshape(1, 24, 1, 1, 1, 3)
     return np.uint8(np.minimum(255, np.array([13, 6, 3])+ gain * colors))
 
+class Globe:
+    """Render native 1120 × 712 BGR frames, with gaze coordinates in [-1, 1]."""
 
+    def __init__(self):
+        rng = np.random.default_rng(731)
+        self.tiles = make_tiles()
+        self.fibers = make_iris(rng)
+        self.vessels = make_vessels(rng)
+        self.glyph = rng.integers(0, 8, (ROWS, COLS), dtype=np.uint8)
+        self.gain = rng.uniform(-0.06, 0.075, (ROWS, COLS)).astype(np.float32)
+        theta = np.arange(512, dtype=np.float32) * (math.tau / 512)
+        self.limb_shabe = 1 + .014 * np.sin(3 * theta + .4) + 0.12 * np.sin(7 * theta) + .006 * np.sin(13 * theta)
+        self.pupil_shape = 1 +.045 * np.cos(theta + .3) + .023 * np.sin(theta * 3) + 0.024 * np.sin(theta * 5 - 0.6) + 0.010 * np.sin(theta * 11 )
+
+        # One parallel camera ray per glyph. The front intersection with the
+        # unit sphere is its surface normal. Camera and lighting stay fixed.
+        row , col = np.indices((ROWS, COLS), dtype = np.float32)
+        self.x = ((col + 0.5) / COLS - 0.5) / GLOBE_RADIUS
+        self.y = ((row + 0.5) / ROWS - 0.5) * (HEIGHT/ WIDTH) / GLOBE_RADIUS
+        root = 1 - self.x**2 - self.y**2
+        self.on_globe = root >= 0
+        self.z = np.sqrt(np.maximum(0, root))
+        diffuse = np.maximum(0, -0.35 * self.x - 0.41 * self.y + 0.84 * self.z)
+        self.light = 0.16 + 0.63 * diffuse + 0.35 * self.z
+        # In the filmed window the socket shades both corners, even when the
+        # iris turns away. Leave the center illuminated as the eye moves.
+        corner_shadow = smoothstep(0.55, 0.93, np.abs(self.x))
+        self.light *= 1 - 0.90 * corner_shadow
+        
 
