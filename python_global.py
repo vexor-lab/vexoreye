@@ -182,4 +182,15 @@ class Globe:
         """Project the rotating globe and its raised, glossy cornea into a new BGR image."""
         fx = float(np.clip(gaze_x, -1, 1)) * 0.285 / GLOBE_RADIUS
         fy = float(np.clip(gaze_y, -1, 1)) * 0.32 * (HEIGHT / WIDTH) / GLOBE_RADIUS
-        fz 
+        fz = math.sqrt(1 - fx  * fx - fy * fy)
+        horizontal = math.hypot(fx, fz)
+        rx, rz = fz / horizontal, -fx / horizontal
+        # Inverse-rotate each hit into the eye's local coordinate system.
+        x, y, z = self.x, self.y, self.z
+        ox = x * rx + z * rz
+        oy = x * (fy * rz) + y * horizontal - z * (fy * rx)
+        oz = np.clip (x * fx + y * fy + z * fz, -1, 1)
+        turn = np.arctan2(oy, ox) / math.tau + 0.5
+        angle = np.minimum((turn * 512).astype(np.intp), 511)
+        ink = 0.025 + 0.62 * ( 1- z)**2
+        tone = self.light * 0.99
