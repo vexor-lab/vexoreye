@@ -194,3 +194,32 @@ class Globe:
         angle = np.minimum((turn * 512).astype(np.intp), 511)
         ink = 0.025 + 0.62 * ( 1- z)**2
         tone = self.light * 0.99
+
+
+        # Integrate both sides of a silhouette across the width of a glyph.
+        # The pupil and outer ring can now advance by fractions of a cell.
+        iris = (oz >= LIMBUS_Z - 0.025) & self.on_globe
+        r = np.sqrt(np.maximum(0, 1 - oz[iris]**2)) / IRIS_RADIUS
+        a = angle[iris]
+        r /= self.limb_shape[a]
+        edge = float(np.clip(pupil, 0.35, 1.26)) * 0.47 * self.pupil_shape[a]
+        fraction = np.clip((r - edge) / (1 - edge), 0, 1)
+        detial = cv2.remap(self.fibers, (turn[iris] * 512)[:, None],
+                           (fraction * 127)[:, None], cv2.INTER_LINEAR,
+                           borderMode=cv2.BORDER_WRAP)[:, 0, :]
+        fiber, relief = detial.T
+        iris_tone = (1.08 - 0.07 * fiber) * self.light[iris] * relief
+        iris_tone *= (0.78 + 0.22 * smoothstwep(0, 0.012, fraction))
+        iris_tone *= 1 - 0.97* smoothstwep(0.944, 0.981, r)
+        pupil_coverage = 1 - smoothstwep(edge - 0.014, edge + 0.014, r)
+        # The lighter collar and deeper outer iris are attached to the same
+        # polar coordinates as the fibers, following both gaze and dilation.
+        collar = np.exp(-((fraction - .27) / .20)**2)
+        pigment = np.clip(.23 +.36*fraction + .55*fiber - .24*collar, 0, 1)
+        pigment += (.16 - pigment) * pupil_coverage
+        coverage = 1 - smoothstep(0.991, 1.016, r)
+        tone[iris] += (iris_tone - tone[iris]) * coverage
+        ink[iris] +=(pigment - ink[iris]) * coverage
+
+        # Intersect the ray with the corneal cap as well. Its displaced center
+        # makes the reflection slide relative to the dilating pupil.
