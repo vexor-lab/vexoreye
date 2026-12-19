@@ -223,3 +223,24 @@ class Globe:
 
         # Intersect the ray with the corneal cap as well. Its displaced center
         # makes the reflection slide relative to the dilating pupil.
+        cx, cy = x - CORNEA_Z * fx, y - CORNEA_Z * fy
+        cap_root = CORNEA_RADIUS**2 - cx**2 - cy**2
+        cz = np.sqrt(np.maximum(0, cap_root))
+        cap = (cap_root > 0) & (CORNEA_Z * fz + cz > z) & self.on_globe
+        hx, hy, hz = cx[cap] / CORNEA_RADIUS, cy[cap] / CORNEA_RADIUS, cz[cap] /CORNEA_RADIUS
+        key = np.clip(-0.115 * hx - 0.145 * hy + 0.98273 * hz, 0, 1)
+        fill = np.clip(0.30 * hx + 0.14 * hy + 0.9436 * hz, 0, 1)
+        reflection = np.minimum(1, key**480 * (0.95 + 0.015 * math.sin(1.7* time_seconds))
+                                +key**55 * 0.09 + fill**680 * 0.24)
+        tone[cap] += (1 - tone[cap]) * reflection
+        innk[cap] *= 1 - reflection
+        tone += self.grain * np.minimum(1, tone * 2)
+
+        shade = np.uint8(np.clip(tone * 47 + 0.5, 0, 47))
+        tint = np.uint8(np.clip(ink * 23 + 0.5, 0, 23))
+        self.tiles = self.tiles[shade , tint, self.glyph]
+        frame = tiles.transpose(0, 2, 1, 3, 4).reshape(HEIGHT, WIDTH, 3)
+        # Sample capillaries between character centers so a narrow branch can
+        # cross an individual stroke. Its dye preserves the underlying glyph
+        # luminance and moves with the sclera through the same inverse rotation.
+        
