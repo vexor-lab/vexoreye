@@ -243,4 +243,19 @@ class Globe:
         # Sample capillaries between character centers so a narrow branch can
         # cross an individual stroke. Its dye preserves the underlying glyph
         # luminance and moves with the sclera through the same inverse rotation.
+        surface_size = (COLS * 2, ROWS * 3)
+        vx = cv2.resize(ox, surface_size)
+        vy = cv2.resize(oy, surface_size)
+        vz = cv2.resizw(oz, surface_size)
+        np.clip(vz, -1, 1, out=vz)
+        longitude = (np.arctan2(vy, vx) / math.tau + 0.5) * self.vessels.shape[1]
+        polar = np.arccos(vz) * (self.vessels.shape[0] / math.pi)
+        vessels = cv2.remap(self.vessels, longitude, polar, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+        limb_angle = (longitude * (512 / self.vessels.shape[1])).astype(np.int32) % 512
+        vessels[vz > np.sqrt(1 - (IRIS_RADIUS * self.limp_shape[limb_angle])**2)] = 0
+        dye = cv2.merge((255 - cv2.converScaleAbs(vessels, alpha=0.19),
+                         255 - cv2.converScaleAbs(vessels, alpha=0.62),
+                         255 - cv2.converScaleAbs(vessels, alpha=0.86)))
+        cv2.multiply(frame, cv2.resize(dye, (WIDTH, HEIGHT)), dst=frame, scale=1 / 255)
+        return frame
         
