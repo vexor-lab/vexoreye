@@ -233,7 +233,7 @@ class Globe:
         reflection = np.minimum(1, key**480 * (0.95 + 0.015 * math.sin(1.7* time_seconds))
                                 +key**55 * 0.09 + fill**680 * 0.24)
         tone[cap] += (1 - tone[cap]) * reflection
-        innk[cap] *= 1 - reflection
+        ink[cap] *= 1 - reflection
         tone += self.grain * np.minimum(1, tone * 2)
 
         shade = np.uint8(np.clip(tone * 47 + 0.5, 0, 47))
