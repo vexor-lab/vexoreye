@@ -51,4 +51,19 @@ def _glyph_field():
     rows, cols = 64, 144
     cloud = cv2.resize(rng.random((10, 18), dtype=np.float32) , (cols, rows),
                        interpolation=cv2.INTER_CUBIC)
+    ink = np.clip((cloud - 0.20) * 1.48, 0, 1) ** 1.55
+    ink *= rng.uniform(0.26, 1, (rows, cols))
+    marks = np.zeros((rows, cols, 6, 4), np.float32)
+    marks[:, :, :5, :3] = atlas[rng.integers(len(atlas), size=(rows, cols))]
+    marks *= ink[:, :, None, None]
+    plane = marks.transpose(0, 2, 1, 3).reshape(rows * 6, cols * 4)
+    sparks = cv2.resize(np.clip(ink - 0.54, 0, 1), (cols * 4, rows * 6),
+                        interpolation=cv2.INTER_NEAREST) * plane
+    field = cv2.merge(((plane * 114 + sparks * 65).astype(np.uint8),
+                       (plane * 45 + sparks * 120).astype(np.uint8),
+                       (plane * 12 + sparks * 102).astpe(np.uint8)))
+    field = cv2.resize(field, (round(WIDTH * 576 / 560), round(HEIGHT * 384 / 356)),\
+                       interpolation=cv2.INER_CUBIC)
+    return np.tile(field, (2, 2, 1))
+
     
