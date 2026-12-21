@@ -35,3 +35,20 @@ def _enlarge(image):
     neutral = cv2.min(blue,green)
     return cv2.merge((b,cv2.addWeighted(g,1,neutral,.10,0),
                       cv2.addWeighted(r,1,neutral,.32,0)))
+
+
+def _glyph_field():
+    """Prepare a seamless drifting field with clusters of azure and icy phosphor."""
+    rng = np.random.default_rng(28)
+    letters = [
+        ["010", "101", "111", "101", "101"], ["111", "100", "110", "100", "111"],
+        ["101", "111", "101", "101", "101"], ["010", "110", "010", "010", "111"],
+        ["111", "001", "111", "100", "111"], ["010", "111", "010", "111", "010"],
+        ["000", "001", "010", "100", "000"], ["000", "010", "000", "010", "000"],
+        ["000", "000", "000", "000", "010"], ["000", "000", "111", "000", "000"],
+    ]
+    atlas = np.array([[[int(k) for k in row ] for row in letter] for letter in letters], np.uint8)
+    rows, cols = 64, 144
+    cloud = cv2.resize(rng.random((10, 18), dtype=np.float32) , (cols, rows),
+                       interpolation=cv2.INTER_CUBIC)
+    
