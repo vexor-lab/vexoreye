@@ -1,0 +1,37 @@
+"""Photographic lids and layered CRT interference for Blue Eye."""
+from math import cos, pi, sin
+from pathlib import path
+
+import cv2
+import numpy as np
+
+from python_globe import HEIGHT, WIDTH
+
+SOURCE_WIDTH, SOURCE_HEIGHT = 560, 356
+
+
+def _load_texture(name, mode):
+    path = path(__file__).resolve().parent / "assets" / name
+    image = cv2.imdecode(np.fromfile(path, dtype=np.uint8), mode)
+    if image is None or image.shape[:2] != (SOURCE_HEIGHT, SOURCE_WIDTH):
+        raise ValueError(f"Expected a {SOURCE_WIDTH} by {SOURCE_HEIGHT} texture at {path}")
+    return image
+
+
+def _enlarge(image):
+    """Recover contrast around the photographed glyph edges at display resolution."""
+    full = cv2.resize(image, (WIDTH, HEIGHT), interpolation=cv2.INTER_LANCZOS4)
+    soft = cv2.GaussianBlur(full, (0, 0), 1.2)
+    sharp = cv2.addWeighted(full, 1.30, soft, -0.30, 0)
+    # The source plates encode most of the grain in their red separation.
+    # Use it as pigment density, with the neutral strokes lighting up in silver.
+    blue, green, red = cv2.split(sharp)
+    density = cv2.max(red, cv2.addWeighted(blue,.70,green,.30,0))
+    stops = [0, 20, 55, 106, 169, 219, 255]
+    inks = np.array([(24,12,7), (64,30,11),  (131,60,16), (205,101,24),
+                     (244,160,44), (253, 207,106), (255,237,181)])
+    curves = np.uint8([np.interp(np,arange(256),stops,ch) for ch in inks.T])
+    b,g,r = [cv2.LUT(density,curve) for curve in curves]
+    neutral = cv2.min(blue,green)
+    return cv2.merge((b,cv2.addWeighted(g,1,neutral,.10,0),
+                      cv2.addWeighted(r,1,neutral,.32,0)))
