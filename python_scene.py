@@ -66,4 +66,21 @@ def _glyph_field():
                        interpolation=cv2.INER_CUBIC)
     return np.tile(field, (2, 2, 1))
 
-    
+
+class Scene:
+    """Composite a native-size BGR globe with curved lids and moving skin effects."""
+
+    def __init__(self):
+        source = _load_texture("eye-rim.png", cv2.IMREAD_UNCHANGED)
+        if source.ndim != 3 or source.shape[2] != 4:
+            raise ValueError("eye-rim.png needs its transparent eye opening")
+        self.rim = _enlarge(cv2.cvtColor(source, cv2.COLOR_BGRA2BGR))
+        self.closed = _enlarge(_load_texture("eye-closed.png", cv2.IMREAD_COLOR))
+        alpha = cv2.resize(source[:, :, 3], (WIDTH, HEIGHT), interpolation= cv2.INTER_LINEAR)
+        self.skin = np.ascontiguousarray(alpha > 127, dtype=np.uint8)
+        self.field = _glyph_field()
+        self.scale = HEIGHT / SOURCE_HEIGHT
+        self.pad = round(110 * self.scale)
+        self.extended = cv2.copyMakeBorder(self.closed, self.pad, self.pad, 0, 0,
+                                           cv2.BORDER_REPLICATE)
+        
